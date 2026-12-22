@@ -1,0 +1,22 @@
+// i.MX RT1064 EVK + FlexCAN2 model
+//
+// Renode's stock imxrt1064.repl only "tags" the FlexCAN address ranges (no model).
+// CAN.RT1064_FlexCAN is a patched copy of Renode's NXP FlexCAN model (model/RT1064_FlexCAN.cs),
+// compiled at runtime by rt1064_flexcan.resc *before* this file is loaded.
+// Same register map as the RT1064 FlexCAN (MCR/CTRL1/IFLAGx/IMASKx, MBs @0x80, RXIMR @0x880).
+
+using "platforms/boards/mimxrt1064_evk.repl"
+
+// SysTick input clock = RT1064 core clock used by the firmware (APP_CORE_CLOCK_HZ)
+nvic:
+    systickFrequency: 600000000
+
+// FLEXCAN2 @ 0x401D4000, IRQ 37 (CAN2). 64 MBs, classic CAN (no FD on CAN1/CAN2).
+flexcan2: CAN.RT1064_FlexCAN @ sysbus 0x401D4000
+    numberOfMessageBuffers: 64
+    -> nvic@37
+
+// If you build with APP_CAN_INSTANCE=1, use this instead (IRQ 36):
+// flexcan1: CAN.RT1064_FlexCAN @ sysbus 0x401D0000
+//     numberOfMessageBuffers: 64
+//     -> nvic@36

@@ -1,0 +1,45 @@
+:name: i.MX RT1064 EVK - FlexCAN2 demo
+:description: Runs the RT1064_FlexCAN firmware, prints UART console and CAN traffic
+
+$name?="rt1064"
+# Firmware ELF built by "make". Override: renode -e "$bin=@/path/fw.elf; include @.../rt1064_flexcan.resc"
+$bin?=$ORIGIN/../build/rt1064_flexcan.elf
+
+using sysbus
+
+# Patched FlexCAN model (C#, compiled by Renode on first use)
+include $ORIGIN/model/RT1064_FlexCAN.cs
+
+mach create $name
+machine LoadPlatformDescription $ORIGIN/rt1064_flexcan.repl
+
+include $ORIGIN/can_tools.py
+
+# CAN bus: other machines can be attached to the same hub.
+# Linux only - bridge to a host vcan/can interface and watch with candump:
+machine CreateSocketCANBridge "canBridge" "vcan0"
+emulation CreateCANHub "canHub"
+connector Connect sysbus.canBridge canHub
+connector Connect sysbus.flexcan2 canHub
+
+# Hide warnings about the (unmodelled, tagged) CCM/IOMUXC registers the firmware writes
+logLevel 3 sysbus
+
+# Console of the firmware (LPUART1) - opens a terminal window
+showAnalyzer sysbus.lpuart1
+
+# Print every frame the firmware puts on the bus
+can_log sysbus.flexcan2
+
+macro reset
+"""
+    sysbus LoadELF $bin
+    cpu VectorTableOffset `sysbus GetSymbolAddress "__Vectors"`
+"""
+runMacro $reset
+
+# Inject a frame into FlexCAN2 every 300 ms of emulated time (firmware prints them as RX)
+can_periodic sysbus.flexcan2 0x321 300
+
+# start the emulation automatically; remove this line to start manually
+start
