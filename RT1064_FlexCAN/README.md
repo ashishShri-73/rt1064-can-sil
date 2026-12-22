@@ -116,7 +116,6 @@ sudo apt install can-utils
 sudo modprobe vcan && sudo ip link add vcan0 type vcan && sudo ip link set vcan0 up
 candump vcan0
 ```
-The SocketCAN bridge has not been tested end to end yet.
 
 ## Test
 
